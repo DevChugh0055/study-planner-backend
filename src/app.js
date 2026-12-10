@@ -6,7 +6,6 @@ const { makePlan } = require('./planner');
 const authRoutes = require('./auth');
 const { auth } = require('./middleware');
 
-// Create the pool using TiDB environment variables
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   port: process.env.DB_PORT || 4000,
@@ -23,7 +22,14 @@ const pool = mysql.createPool({
 });
 
 const app = express();
-app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:3000' }));
+
+// --- THIS IS THE FIX ---
+// Explicitly allow your live Vercel site and localhost
+app.use(cors({ 
+  origin: ['https://study-planner-frontend-rho.vercel.app', 'http://localhost:3000'],
+  credentials: true 
+}));
+
 app.use(express.json());
 
 app.use('/api/auth', authRoutes);
