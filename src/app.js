@@ -3,24 +3,29 @@ const cors = require('cors');
 const mysql = require('mysql2/promise');
 const { makePlan } = require('./planner');
 
-// IMPORT AUTH ROUTES AND MIDDLEWARE
 const authRoutes = require('./auth');
 const { auth } = require('./middleware');
 
+// Create the pool using TiDB environment variables
 const pool = mysql.createPool({
-  socketPath: '/tmp/mysql.sock',
-  user: 'root',
-  password: '9995',
-  database: 'study_planner',
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT || 4000,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME || 'test',
+  ssl: {
+    minVersion: 'TLSv1.2',
+    rejectUnauthorized: true,
+  },
   dateStrings: true,
-  decimalNumbers: true
+  decimalNumbers: true,
+  allowPublicKeyRetrieval: true
 });
 
 const app = express();
 app.use(cors({ origin: process.env.FRONTEND_URL || 'http://localhost:3000' }));
 app.use(express.json());
 
-// CONNECT THE AUTH ROUTES HERE
 app.use('/api/auth', authRoutes);
 
 const today = () =>
@@ -63,12 +68,7 @@ async function getTasks(db, userId) {
 
 async function getFreeHours(db, userId) {
   const [[user]] = await db.query('SELECT free_hours FROM users WHERE id = ?', [userId]);
-  
-  // If user doesn't exist, return a default 2 hours per day instead of crashing
-  if (!user) {
-    return [2, 2, 2, 2, 2, 2, 2]; 
-  }
-  
+  if (!user) return [2, 2, 2, 2, 2, 2, 2]; 
   return JSON.parse(user.free_hours);
 }
 
